@@ -4,12 +4,45 @@ import os
 import sys
 
 APP_DIR = "/system/apps/breathe"
-try:
-    os.chdir(APP_DIR)
+if os.getcwd() == APP_DIR:
     sys.path.insert(0, APP_DIR)
-except OSError:
-    # The simulator editor may host the app under another folder name.
-    pass
+else:
+    try:
+        os.stat(APP_DIR)
+    except OSError as error:
+        if error.args[0] != 2 and error.args[0] != 44:
+            raise
+        try:
+            import js
+        except ImportError:
+            raise error
+    else:
+        os.chdir(APP_DIR)
+        sys.path.insert(0, APP_DIR)
+
+try:
+    BUTTON_SELECT
+    legacy_simulator = False
+except NameError:
+    # try.badgewa.re simulates a Tufty rather than the 2026 badge.
+    import js
+    legacy_simulator = True
+    BUTTON_LEFT = BUTTON_A
+    BUTTON_RIGHT = BUTTON_B
+    BUTTON_SELECT = BUTTON_C
+    BUTTON_BACK = object()
+
+
+def pressed(button):
+    if legacy_simulator:
+        if button is BUTTON_BACK:
+            return (badge.held(BUTTON_A) and badge.held(BUTTON_B)
+                    and (badge.pressed(BUTTON_A) or badge.pressed(BUTTON_B)))
+        if button is BUTTON_LEFT and badge.held(BUTTON_B):
+            return False
+        if button is BUTTON_RIGHT and badge.held(BUTTON_A):
+            return False
+    return badge.pressed(button)
 
 screen.antialias = image.X4
 
@@ -240,28 +273,28 @@ def update():
     global state, selected, duration_index, elapsed, paused, breaths
 
     if state == HOME:
-        if badge.pressed(BUTTON_UP):
+        if pressed(BUTTON_UP):
             selected = (selected - 1) % len(TECHNIQUES)
-        if badge.pressed(BUTTON_DOWN):
+        if pressed(BUTTON_DOWN):
             selected = (selected + 1) % len(TECHNIQUES)
-        if badge.pressed(BUTTON_SELECT):
+        if pressed(BUTTON_SELECT):
             state = DURATION
-        elif badge.pressed(BUTTON_BACK):
+        elif pressed(BUTTON_BACK):
             return MENU_PATH
     elif state == DURATION:
-        if badge.pressed(BUTTON_LEFT):
+        if pressed(BUTTON_LEFT):
             duration_index = max(0, duration_index - 1)
-        if badge.pressed(BUTTON_RIGHT):
+        if pressed(BUTTON_RIGHT):
             duration_index = min(len(DURATIONS) - 1, duration_index + 1)
-        if badge.pressed(BUTTON_SELECT):
+        if pressed(BUTTON_SELECT):
             start_session()
-        elif badge.pressed(BUTTON_BACK):
+        elif pressed(BUTTON_BACK):
             state = HOME
     elif state == SESSION:
-        if badge.pressed(BUTTON_BACK):
+        if pressed(BUTTON_BACK):
             state = DURATION
         else:
-            if badge.pressed(BUTTON_SELECT):
+            if pressed(BUTTON_SELECT):
                 paused = not paused
             if not paused:
                 total = DURATIONS[duration_index] * 1000
@@ -270,10 +303,13 @@ def update():
                     breaths = about_breaths(TECHNIQUES[selected], DURATIONS[duration_index])
                     state = COMPLETE
     elif state == COMPLETE:
-        if badge.pressed(BUTTON_SELECT):
+        if pressed(BUTTON_SELECT):
             start_session()
-        elif badge.pressed(BUTTON_BACK):
-            return MENU_PATH
+        elif pressed(BUTTON_BACK):
+            if legacy_simulator:
+                state = HOME
+            else:
+                return MENU_PATH
 
     screen.pen = BG
     screen.rectangle(0, 0, screen.width, screen.height)

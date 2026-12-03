@@ -16,3 +16,9 @@ Open **Breathe** from the badge menu.
 4. **Complete:** SELECT repeats the same session, BACK returns to the menu.
 
 No Wi-Fi, secrets, or saved data are needed. It uses only the logical d-pad, SELECT and BACK controls.
+
+## try.badgewa.re preview
+
+The generic Tufty simulator has different controls from the 2026 badge. Use
+UP/DOWN to choose, A/B for LEFT/RIGHT, C for SELECT, and A+B together for
+BACK. Its preview does not verify behavior on a physical 2026 badge.
