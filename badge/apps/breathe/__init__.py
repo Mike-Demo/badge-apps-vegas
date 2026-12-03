@@ -4,8 +4,12 @@ import os
 import sys
 
 APP_DIR = "/system/apps/breathe"
-os.chdir(APP_DIR)
-sys.path.insert(0, APP_DIR)
+try:
+    os.chdir(APP_DIR)
+    sys.path.insert(0, APP_DIR)
+except OSError:
+    # The simulator editor may host the app under another folder name.
+    pass
 
 screen.antialias = image.X4
 
